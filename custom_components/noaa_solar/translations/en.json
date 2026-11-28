@@ -18,5 +18,29 @@
                 "title": "Define your NOAA Solar settings"
             }
         }
+    },
+    "entity": {
+        "sensor": {
+            "mag_field_bt": {
+                "name": "NOAA Space Weather - Solar Wind Magnetic Fields Bt"
+            },
+            "mag_field_bz": {
+                "name": "NOAA Space Weather - Solar Wind Magnetic Fields Bz"
+            },
+            "wind_speed": {
+                "name": "NOAA Space Weather - Solar Wind Speed"
+            },
+            "activity_flux": {
+                "name": "NOAA Space Weather - Solar Activity (10.7cm Flux)"
+            }
+        },
+        "image": {
+            "suvi_304_image": {
+                "name": "NOAA Space Weather - Suvi 304 Image"
+            },
+            "lasco_c3_image": {
+                "name": "NOAA Space Weather - Lasco C3 Image"
+            }
+        }
     }
 }
