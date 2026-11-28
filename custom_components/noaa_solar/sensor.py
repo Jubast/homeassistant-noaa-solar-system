@@ -2,18 +2,63 @@
 
 from __future__ import annotations
 
-from homeassistant.components.sensor import SensorEntity, SensorStateClass
+from dataclasses import dataclass
+
+from homeassistant.components.sensor import (
+    SensorEntity,
+    SensorEntityDescription,
+    SensorStateClass,
+)
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
-from .coordinator import (
-    NOAASolarActivityUpdateCoordinator,
-    NOAASolarMagFieldUpdateCoordinator,
-    NOAASolarWindSpeedUpdateCoordinator,
-)
+from .const import LOGGER
 from .data import NOAASolarConfigEntry
 from .entity import NOAASolarEntity
-from .const import LOGGER
+
+
+@dataclass(frozen=True, kw_only=True)
+class NOAASolarSensorEntityDescription(SensorEntityDescription):
+    """Describes a NOAA Solar sensor."""
+
+    coordinator: str
+    data_key: str
+
+
+SENSORS: tuple[NOAASolarSensorEntityDescription, ...] = (
+    NOAASolarSensorEntityDescription(
+        key="mag_field_bt",
+        translation_key="mag_field_bt",
+        coordinator="mag_field",
+        data_key="Bt",
+        native_unit_of_measurement="nT",
+        state_class=SensorStateClass.MEASUREMENT,
+    ),
+    NOAASolarSensorEntityDescription(
+        key="mag_field_bz",
+        translation_key="mag_field_bz",
+        coordinator="mag_field",
+        data_key="Bz",
+        native_unit_of_measurement="nT",
+        state_class=SensorStateClass.MEASUREMENT,
+    ),
+    NOAASolarSensorEntityDescription(
+        key="wind_speed",
+        translation_key="wind_speed",
+        coordinator="wind_speed",
+        data_key="WindSpeed",
+        native_unit_of_measurement="km/s",
+        state_class=SensorStateClass.MEASUREMENT,
+    ),
+    NOAASolarSensorEntityDescription(
+        key="activity_flux",
+        translation_key="activity_flux",
+        coordinator="activity",
+        data_key="Flux",
+        native_unit_of_measurement="sfu",
+        state_class=SensorStateClass.MEASUREMENT,
+    ),
+)
 
 
 async def async_setup_entry(
@@ -25,89 +70,18 @@ async def async_setup_entry(
     LOGGER.info("Setup NOAA Space Sensor Entities")
 
     coordinators = entry.runtime_data.coordinators
-    entities: list[SensorEntity] = []
-
-    for _, coordinator in coordinators.items():
-        if isinstance(coordinator, NOAASolarMagFieldUpdateCoordinator):
-            entities.extend(
-                [
-                    NOAASolarMagFieldBtEntity(coordinator),
-                    NOAASolarMagFieldBzEntity(coordinator),
-                ]
-            )
-
-        if isinstance(coordinator, NOAASolarWindSpeedUpdateCoordinator):
-            entities.append(NOAASolarWindSpeedEntity(coordinator))
-
-        if isinstance(coordinator, NOAASolarActivityUpdateCoordinator):
-            entities.append(NOAASolarActivityEntity(coordinator))
-
-    async_add_entities(entities, True)
+    async_add_entities(
+        (NOAASolarSensor(coordinators[desc.coordinator], desc) for desc in SENSORS),
+        True,
+    )
 
 
-class NOAASolarWindSpeedEntity(SensorEntity, NOAASolarEntity):
-    """Representation of NOAA Solar wind speed data."""
+class NOAASolarSensor(SensorEntity, NOAASolarEntity):
+    """NOAA Solar sensor reading one value from its coordinator."""
 
-    _attr_name = "NOAA Space Weather - Solar Wind Speed"
-    _attr_native_unit_of_measurement = "km/s"
-    _attr_state_class = SensorStateClass.MEASUREMENT
-
-    def __init__(self, coordinator: NOAASolarWindSpeedUpdateCoordinator) -> None:
-        """Initialize the NOAA Solar wind speed entity."""
-        super().__init__(coordinator, unique_id_suffix="wind_speed")
+    entity_description: NOAASolarSensorEntityDescription
 
     @property
     def native_value(self) -> float | None:
         """Return the state of the sensor."""
-        return self.coordinator.data.get("WindSpeed")
-
-
-class NOAASolarMagFieldBtEntity(SensorEntity, NOAASolarEntity):
-    """Representation NOAA Solar Magnetic Fields Bt data."""
-
-    _attr_name = "NOAA Space Weather - Solar Wind Magnetic Fields Bt"
-    _attr_native_unit_of_measurement = "nT"
-    _attr_state_class = SensorStateClass.MEASUREMENT
-
-    def __init__(self, coordinator: NOAASolarMagFieldUpdateCoordinator) -> None:
-        """Initialize the NOAA Solar Magnetic Fields Bt entity."""
-        super().__init__(coordinator, unique_id_suffix="mag_field_bt")
-
-    @property
-    def native_value(self) -> float | None:
-        """Return the state of the sensor."""
-        return self.coordinator.data.get("Bt")
-
-
-class NOAASolarMagFieldBzEntity(SensorEntity, NOAASolarEntity):
-    """Representation NOAA Solar Magnetic Fields Bz data."""
-
-    _attr_name = "NOAA Space Weather - Solar Wind Magnetic Fields Bz"
-    _attr_native_unit_of_measurement = "nT"
-    _attr_state_class = SensorStateClass.MEASUREMENT
-
-    def __init__(self, coordinator: NOAASolarMagFieldUpdateCoordinator) -> None:
-        """Initialize the NOAA Solar Magnetic fields Bz entity."""
-        super().__init__(coordinator, unique_id_suffix="mag_field_bz")
-
-    @property
-    def native_value(self) -> float | None:
-        """Return the state of the sensor."""
-        return self.coordinator.data.get("Bz")
-
-
-class NOAASolarActivityEntity(SensorEntity, NOAASolarEntity):
-    """Representation NOAA Solar activity data."""
-
-    _attr_name = "NOAA Space Weather - Solar Activity (10.7cm Flux)"
-    _attr_native_unit_of_measurement = "sfu"
-    _attr_state_class = SensorStateClass.MEASUREMENT
-
-    def __init__(self, coordinator: NOAASolarActivityUpdateCoordinator) -> None:
-        """Initialize the NOAA Solar activity entity."""
-        super().__init__(coordinator, unique_id_suffix="activity_flux")
-
-    @property
-    def native_value(self) -> float | None:
-        """Return the state of the sensor."""
-        return self.coordinator.data.get("Flux")
+        return self.coordinator.data.get(self.entity_description.data_key)
