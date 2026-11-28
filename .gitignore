@@ -3,6 +3,12 @@ config/*
 data/*
 !config/configuration.yaml
 
+# Local agent files
+.ai-scratch/
+CLAUDE.local.md
+.claude/settings.local.json
+AGENTS.override.md
+
 # Byte-compiled / optimized / DLL files
 __pycache__/
 *.py[cod]
