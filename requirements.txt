@@ -1,6 +1,4 @@
-# includes -> aiohttp, voluptuous
+# includes -> aiohttp, voluptuous, Pillow
 homeassistant==2026.6.0
-pip>=26.1.2
-ruff>=0.15.15
+ruff==0.17.6
 cachetools>=7.1.1
-Pillow>=12.1.1
