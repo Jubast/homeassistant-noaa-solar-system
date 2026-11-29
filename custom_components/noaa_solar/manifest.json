@@ -13,7 +13,6 @@
   "iot_class": "cloud_polling",
   "issue_tracker": "https://github.com/Jubast/homeassistant-noaa-solar-system/issues",
   "requirements": [
-    "Pillow>=13.0.0",
     "cachetools>=7.1.1"
   ],
   "version": "0.2.0"
